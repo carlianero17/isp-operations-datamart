@@ -1,0 +1,45 @@
+-- Medidas DAX do datamart de operacao de provedor (dados sinteticos)
+-- Reproduzem os indicadores de sql/02_indicadores.sql
+
+Instalacoes =
+COUNTROWS ( fato_instalacoes )
+
+Tempo Medio Instalacao (dias) =
+AVERAGEX (
+    fato_instalacoes,
+    DATEDIFF ( fato_instalacoes[data_pedido], fato_instalacoes[data_instalacao], DAY )
+)
+
+Instalacoes no Prazo % =
+DIVIDE (
+    CALCULATE ( [Instalacoes], fato_instalacoes[no_prazo] = TRUE () ),
+    [Instalacoes]
+)
+
+Atendimentos =
+COUNTROWS ( fato_atendimentos )
+
+Tempo Medio Atendimento (horas) =
+AVERAGE ( fato_atendimentos[tempo_resolucao_horas] )
+
+Contratos Cancelados =
+CALCULATE (
+    COUNTROWS ( fato_contratos ),
+    fato_contratos[tipo_movimentacao] = "cancelamento"
+)
+
+Churn % =
+DIVIDE ( [Contratos Cancelados], DISTINCTCOUNT ( fato_contratos[cliente_id] ) )
+
+Receita Recorrente =
+SUMX ( fato_contratos, RELATED ( dim_plano[valor_mensal] ) )
+
+Ticket Medio =
+DIVIDE ( [Receita Recorrente], DISTINCTCOUNT ( fato_contratos[cliente_id] ) )
+
+Instalacoes MoM % =
+VAR Atual = [Instalacoes]
+VAR Anterior =
+    CALCULATE ( [Instalacoes], DATEADD ( dim_tempo[data], -1, MONTH ) )
+RETURN
+    DIVIDE ( Atual - Anterior, Anterior )
